@@ -281,6 +281,7 @@ fn theme_runtime_config(
         .unwrap_or_else(|| "catppuccin".to_string());
     let (default_dark, default_light) = sibling_theme_names(&manual_name);
     state::ThemeRuntimeConfig {
+        files: crate::config::file_themes(),
         manual_name,
         dark_name: config.theme.dark_name.clone().unwrap_or(default_dark),
         light_name: config.theme.light_name.clone().unwrap_or(default_light),
@@ -305,14 +306,21 @@ fn resolve_palette_for_theme_name(
     mode_custom: Option<&crate::config::ModeThemeColors>,
     host: Option<&crate::terminal_theme::TerminalTheme>,
 ) -> state::Palette {
-    let mut palette = state::Palette::from_name(name).unwrap_or_else(|| {
-        tracing::warn!(
-            theme = name,
-            fallback = fallback_name,
-            "unknown theme, falling back"
-        );
-        state::Palette::from_name(fallback_name).unwrap_or_else(state::Palette::catppuccin)
-    });
+    let mut palette = state::Palette::from_name(name)
+        .or_else(|| {
+            runtime
+                .files
+                .get(name)
+                .map(|colors| state::Palette::catppuccin().with_mode_overrides(colors))
+        })
+        .unwrap_or_else(|| {
+            tracing::warn!(
+                theme = name,
+                fallback = fallback_name,
+                "unknown theme, falling back"
+            );
+            state::Palette::from_name(fallback_name).unwrap_or_else(state::Palette::catppuccin)
+        });
 
     if crate::config::canonical_theme_name(name) == Some("terminal") {
         if let Some(host) = host {

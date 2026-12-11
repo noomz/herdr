@@ -5,9 +5,9 @@ pub(super) fn normalized_theme_name(name: &str) -> String {
     name.to_lowercase().replace([' ', '_'], "-")
 }
 
-fn theme_index(name: &str) -> usize {
+fn theme_index(names: &[String], name: &str) -> usize {
     let normalized = normalized_theme_name(name);
-    crate::config::THEME_NAMES
+    names
         .iter()
         .position(|candidate| normalized_theme_name(candidate) == normalized)
         .unwrap_or(0)
@@ -33,9 +33,16 @@ pub(super) fn integration_needs_install(info: &crate::api::schema::IntegrationIn
 
 impl ClientShellState {
     pub(super) fn open_settings_overlay(&mut self) {
+        self.config.theme_runtime.files = crate::config::file_themes();
+        let theme_names: Vec<_> = crate::config::THEME_NAMES
+            .iter()
+            .map(|s| s.to_string())
+            .chain(self.config.theme_runtime.files.keys().cloned())
+            .collect();
         self.overlay = Some(ClientShellOverlay::Settings(ClientSettingsOverlay {
             section: ClientSettingsSection::Theme,
-            selected: theme_index(&self.config.theme_name),
+            selected: theme_index(&theme_names, &self.config.theme_name),
+            theme_names,
             original_theme_name: self.config.theme_name.clone(),
             original_palette: self.config.palette.clone(),
             theme_preview: None,
@@ -48,7 +55,12 @@ impl ClientShellState {
 
     fn selected_index_for_settings_section(&self, section: ClientSettingsSection) -> usize {
         match section {
-            ClientSettingsSection::Theme => theme_index(&self.config.theme_name),
+            ClientSettingsSection::Theme => match &self.overlay {
+                Some(ClientShellOverlay::Settings(s)) => {
+                    theme_index(&s.theme_names, &self.config.theme_name)
+                }
+                _ => 0,
+            },
             ClientSettingsSection::Indicators => indicator_index(self.config.status_indicators),
             ClientSettingsSection::Sound => usize::from(!self.config.sound_enabled),
             ClientSettingsSection::Toast => toast_index(self.config.toast_delivery),
@@ -97,7 +109,7 @@ impl ClientShellState {
     fn settings_choice_count(&self) -> usize {
         match self.overlay.as_ref() {
             Some(ClientShellOverlay::Settings(settings)) => match settings.section {
-                ClientSettingsSection::Theme => crate::config::THEME_NAMES.len(),
+                ClientSettingsSection::Theme => settings.theme_names.len(),
                 ClientSettingsSection::Indicators | ClientSettingsSection::Sound => 2,
                 ClientSettingsSection::Toast => 4,
                 ClientSettingsSection::Integrations => settings.integrations.len(),
@@ -144,7 +156,7 @@ impl ClientShellState {
         let Some(ClientShellOverlay::Settings(settings)) = self.overlay.as_mut() else {
             return;
         };
-        let Some(name) = crate::config::THEME_NAMES.get(settings.selected) else {
+        let Some(name) = settings.theme_names.get(settings.selected) else {
             return;
         };
         settings.theme_preview = Some((*name).to_owned());
@@ -194,10 +206,10 @@ impl ClientShellState {
         let selected = settings.selected;
         match section {
             ClientSettingsSection::Theme => {
-                let Some(name) = crate::config::THEME_NAMES.get(selected).copied() else {
+                let Some(name) = settings.theme_names.get(selected).cloned() else {
                     return;
                 };
-                if self.save_settings_edit(crate::config::ConfigEdit::Theme(name), outcome) {
+                if self.save_settings_edit(crate::config::ConfigEdit::Theme(&name), outcome) {
                     self.overlay = None;
                 }
             }

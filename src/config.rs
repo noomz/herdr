@@ -48,7 +48,7 @@ pub(crate) use self::{
         MAX_TAB_BAR_COMMAND_INTERVAL_SECONDS, MAX_TAB_BAR_COMMAND_TIMEOUT_SECONDS,
         MAX_TAB_BAR_RIGHT_ENTRIES,
     },
-    theme::canonical_theme_name,
+    theme::{canonical_theme_name, file_themes},
     window_title::{sanitize_window_title_text, window_title_diagnostics},
 };
 

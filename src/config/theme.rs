@@ -71,6 +71,69 @@ pub struct ThemeConfig {
     pub custom: Option<CustomThemeColors>,
 }
 
+pub(crate) fn file_themes() -> std::collections::BTreeMap<String, ModeThemeColors> {
+    let path = super::config_path();
+    let mut themes = std::collections::BTreeMap::new();
+    let Ok(entries) = std::fs::read_dir(path.with_file_name("themes")) else {
+        return themes;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let Some(slug) = path.file_stem().and_then(|s| s.to_str()) else {
+            continue;
+        };
+        if path.extension().and_then(|s| s.to_str()) != Some("toml")
+            || !slug
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+            || canonical_theme_name(slug).is_some()
+            || !path.is_file()
+        {
+            continue;
+        }
+        let colors = std::fs::read_to_string(&path)
+            .ok()
+            .and_then(|s| parse_file_theme(&s));
+        if let Some(colors) = colors {
+            themes.insert(slug.to_owned(), colors);
+        } else {
+            warn!(path = %path.display(), "skipping invalid file theme");
+        }
+    }
+    themes
+}
+
+fn parse_file_theme(source: &str) -> Option<ModeThemeColors> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct File {
+        theme: Section,
+    }
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Section {
+        custom: toml::Table,
+    }
+    let colors = toml::from_str::<File>(source).ok()?.theme.custom;
+    if colors.is_empty()
+        || !colors.values().all(|v| {
+            v.as_str()
+                .and_then(|v| v.strip_prefix('#'))
+                .is_some_and(|v| {
+                    matches!(v.len(), 3 | 6) && v.bytes().all(|b| b.is_ascii_hexdigit())
+                })
+        })
+    {
+        return None;
+    }
+    let mut unknown = false;
+    let result = serde_ignored::deserialize(toml::Deserializer::new(&colors.to_string()), |_| {
+        unknown = true
+    })
+    .ok()?;
+    (!unknown).then_some(result)
+}
+
 impl ThemeConfig {
     pub(crate) fn diagnostics(&self) -> Vec<String> {
         let valid = THEME_NAMES.join(", ");
@@ -86,7 +149,7 @@ impl ThemeConfig {
         .into_iter()
         .filter_map(|(field, value, fallback)| {
             let value = value?;
-            canonical_theme_name(value).is_none().then(|| {
+            (canonical_theme_name(value).is_none() && !file_themes().contains_key(value)).then(|| {
                 format!(
                     "unknown theme name {field} = {value:?}; using {fallback:?}; valid themes: {valid}"
                 )
@@ -222,6 +285,18 @@ pub fn parse_color(s: &str) -> ratatui::style::Color {
 mod tests {
     use super::*;
     use crate::config::Config;
+
+    #[test]
+    fn theme_files_accept_only_known_hex_color_overrides() {
+        let parse = |body: &str| parse_file_theme(&format!("[theme.custom]\n{body}"));
+        assert_eq!(
+            parse("accent = '#123456'").unwrap().accent.as_deref(),
+            Some("#123456")
+        );
+        for invalid in ["", "accent = 'bad'", "unknown = '#123'", "accent = 12"] {
+            assert!(parse(invalid).is_none());
+        }
+    }
 
     #[test]
     fn theme_name_parses() {

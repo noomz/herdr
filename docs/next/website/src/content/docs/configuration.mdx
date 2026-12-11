@@ -271,6 +271,13 @@ dark_name = "catppuccin"
 
 `auto_switch` defaults to `false`, so existing theme configs keep manual behavior. If `light_name` or `dark_name` is omitted, Herdr uses the matching built-in sibling for the configured `name` when one exists, such as `tokyo-night`/`tokyo-night-day` or `gruvbox`/`gruvbox-light`. Manual theme selection in Settings disables `auto_switch`.
 
+To add a named palette to Settings → Theme, create `themes/<name>.toml` beside
+`config.toml`. Use lowercase ASCII letters, digits, and hyphens for the name.
+Use the `[theme.custom]` table shown below with hex colors only. Reopen Settings
+to discover new files. Select a palette to preview it and press Enter to save
+its name. Built-in names and aliases are reserved. Inline config overrides
+still apply on top of the selected palette.
+
 You can override individual colors:
 
 ```toml

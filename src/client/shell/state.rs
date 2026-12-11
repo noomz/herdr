@@ -463,6 +463,7 @@ impl ClientSettingsSection {
 
 #[derive(Debug)]
 pub(super) struct ClientSettingsOverlay {
+    pub(super) theme_names: Vec<String>,
     pub(super) section: ClientSettingsSection,
     pub(super) selected: usize,
     pub(super) original_theme_name: String,

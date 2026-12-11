@@ -313,6 +313,7 @@ fn every_dialog_and_menu_occludes_its_panel_not_the_whole_screen() {
         ClientShellOverlay::Settings(ClientSettingsOverlay {
             section: ClientSettingsSection::Theme,
             selected: 0,
+            theme_names: vec!["catppuccin".into()],
             original_theme_name: String::new(),
             theme_preview: None,
             original_palette: palette,

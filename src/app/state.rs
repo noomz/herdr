@@ -805,6 +805,7 @@ pub enum AgentPanelSort {
 
 #[derive(Debug, Clone)]
 pub struct ThemeRuntimeConfig {
+    pub files: std::collections::BTreeMap<String, crate::config::ModeThemeColors>,
     pub manual_name: String,
     pub dark_name: String,
     pub light_name: String,
@@ -1214,6 +1215,7 @@ impl AppState {
             palette: Palette::catppuccin(),
             theme_name: "catppuccin".to_string(),
             theme_runtime: ThemeRuntimeConfig {
+                files: Default::default(),
                 manual_name: "catppuccin".to_string(),
                 dark_name: "catppuccin".to_string(),
                 light_name: "catppuccin-latte".to_string(),
