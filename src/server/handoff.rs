@@ -651,6 +651,7 @@ mod tests {
                 terminal_title: None,
                 initial_history_ansi: None,
                 agent_state: None,
+                program_status: None,
             },
             cwd: "/".into(),
             title: None,
