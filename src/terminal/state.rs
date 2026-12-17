@@ -2098,10 +2098,13 @@ impl TerminalState {
     pub fn can_record_reported_resume(&self, source: &str, agent_label: &str) -> bool {
         match self.hook_authority.as_ref() {
             Some(authority) => authority.source == source && authority.agent_label == agent_label,
+            // Program status pauses process detection and clears
+            // `detected_agent`, so match the effective identity instead: the
+            // program-status agent while it is active, otherwise the detected
+            // process with no recent exit.
             None => {
-                self.recent_agent_process_exit.is_none()
-                    && self.detected_agent.is_some()
-                    && crate::detect::parse_agent_label(agent_label) == self.detected_agent
+                let agent = crate::detect::parse_agent_label(agent_label);
+                agent.is_some() && agent == self.effective_known_agent()
             }
         }
     }
@@ -2653,6 +2656,46 @@ mod tests {
             agent: agent_label.into(),
             session_ref,
         });
+    }
+
+    #[test]
+    fn program_status_agent_can_record_reported_resume_without_hook_authority() {
+        let mut terminal = test_terminal();
+        terminal.set_detected_state(Some(Agent::Claude), AgentState::Working);
+        terminal.set_program_status_at(
+            Some(ProgramStatus {
+                state: AgentState::Working,
+                agent: None,
+            }),
+            Instant::now(),
+        );
+        // Program status pauses process detection, so the claim must rest on
+        // the program-status identity instead of `detected_agent`.
+        assert_eq!(terminal.detected_agent, None);
+        assert!(terminal.can_record_reported_resume("herdr:claude", "claude"));
+        assert!(!terminal.can_record_reported_resume("herdr:codex", "codex"));
+        let argv: Vec<String> = ["ccs", "work", "--resume", "session-id"]
+            .into_iter()
+            .map(String::from)
+            .collect();
+        assert!(terminal.record_reported_resume("herdr:claude", "claude", Some(1), argv.clone()));
+        assert_eq!(
+            terminal.reported_resume().map(|resume| &resume.argv),
+            Some(&argv)
+        );
+    }
+
+    #[test]
+    fn program_status_reporting_its_agent_can_record_reported_resume() {
+        let mut terminal = test_terminal();
+        terminal.set_program_status_at(
+            Some(ProgramStatus {
+                state: AgentState::Idle,
+                agent: Some(Agent::Claude),
+            }),
+            Instant::now(),
+        );
+        assert!(terminal.can_record_reported_resume("herdr:claude", "claude"));
     }
 
     #[test]
