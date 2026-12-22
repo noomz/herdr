@@ -168,6 +168,7 @@ pub struct CustomThemeColors {
     pub sidebar_bg: Option<String>,
     pub active_row_bg: Option<String>,
     pub selection_bg: Option<String>,
+    pub pane_selection_bg: Option<String>,
     pub surface0: Option<String>,
     pub surface1: Option<String>,
     pub surface_dim: Option<String>,
@@ -197,6 +198,7 @@ pub struct ModeThemeColors {
     pub sidebar_bg: Option<String>,
     pub active_row_bg: Option<String>,
     pub selection_bg: Option<String>,
+    pub pane_selection_bg: Option<String>,
     pub surface0: Option<String>,
     pub surface1: Option<String>,
     pub surface_dim: Option<String>,
@@ -292,6 +294,13 @@ mod tests {
         assert_eq!(
             parse("accent = '#123456'").unwrap().accent.as_deref(),
             Some("#123456")
+        );
+        assert_eq!(
+            parse("pane_selection_bg = '#b39df3'")
+                .unwrap()
+                .pane_selection_bg
+                .as_deref(),
+            Some("#b39df3")
         );
         for invalid in ["", "accent = 'bad'", "unknown = '#123'", "accent = 12"] {
             assert!(parse(invalid).is_none());
