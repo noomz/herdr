@@ -837,6 +837,11 @@ fn automatic_selection_style(
 }
 
 fn automatic_selection_bg(p: &Palette, host_theme: crate::terminal_theme::TerminalTheme) -> Color {
+    // A theme that names a pane selection colour owns it; otherwise derive one
+    // from the host background so selections stay visible without host colors.
+    if p.pane_selection_bg != Color::Reset {
+        return p.pane_selection_bg;
+    }
     let fallback = selection_palette_background(p);
     let Some(background) = host_theme
         .background
