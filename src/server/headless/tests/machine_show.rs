@@ -44,7 +44,7 @@ fn machine_show_forwards_the_request_to_the_capable_foreground_client() {
 
     let response = machine_show(
         &mut server,
-        serde_json::json!({"machine": "drm", "pane_id": "w1:p2"}),
+        serde_json::json!({"machine": "gpubox", "pane_id": "w1:p2"}),
     );
 
     assert_eq!(response["result"]["type"], "ok");
@@ -58,7 +58,7 @@ fn machine_show_forwards_the_request_to_the_capable_foreground_client() {
     assert_eq!(kind, crate::protocol::endpoint::SHOW_MACHINE_KIND);
     assert_eq!(
         serde_json::from_str::<serde_json::Value>(&data).unwrap(),
-        serde_json::json!({"machine": "drm", "pane_id": "w1:p2"})
+        serde_json::json!({"machine": "gpubox", "pane_id": "w1:p2"})
     );
 }
 
@@ -69,7 +69,7 @@ fn machine_show_rejects_two_targets_without_sending() {
 
     let response = machine_show(
         &mut server,
-        serde_json::json!({"machine": "drm", "workspace_id": "w1", "tab_id": "w1:t1"}),
+        serde_json::json!({"machine": "gpubox", "workspace_id": "w1", "tab_id": "w1:t1"}),
     );
 
     assert_eq!(response["error"]["code"], "invalid_params");

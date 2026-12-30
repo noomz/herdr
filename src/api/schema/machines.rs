@@ -67,9 +67,9 @@ mod tests {
     #[test]
     fn parse_accepts_a_machine_with_no_target_or_one_target() {
         assert_eq!(
-            params(serde_json::json!({"machine": "drm"})).parse(),
+            params(serde_json::json!({"machine": "gpubox"})).parse(),
             Ok(MachineShow {
-                machine: "drm".into(),
+                machine: "gpubox".into(),
                 target: None,
             })
         );
@@ -85,9 +85,9 @@ mod tests {
     #[test]
     fn parse_rejects_two_targets_an_empty_machine_and_an_empty_target() {
         for value in [
-            serde_json::json!({"machine": "drm", "workspace_id": "w1", "pane_id": "w1:p1"}),
+            serde_json::json!({"machine": "gpubox", "workspace_id": "w1", "pane_id": "w1:p1"}),
             serde_json::json!({"machine": " "}),
-            serde_json::json!({"machine": "drm", "pane_id": ""}),
+            serde_json::json!({"machine": "gpubox", "pane_id": ""}),
         ] {
             assert!(params(value).parse().is_err());
         }
