@@ -684,7 +684,10 @@ mod tests {
             parse_show_args(&args.iter().map(|arg| (*arg).to_owned()).collect::<Vec<_>>())
                 .map(|params| serde_json::to_value(params).unwrap())
         };
-        assert_eq!(parse(&["drm"]), Ok(serde_json::json!({"machine": "drm"})));
+        assert_eq!(
+            parse(&["gpubox"]),
+            Ok(serde_json::json!({"machine": "gpubox"}))
+        );
         assert_eq!(
             parse(&["--pane=w1:p2", "Build machine"]),
             Ok(serde_json::json!({"machine": "Build machine", "pane_id": "w1:p2"}))
@@ -699,13 +702,13 @@ mod tests {
         );
         for args in [
             &[][..],
-            &["drm", "--tab"],
-            &["drm", "--tab", "w1:t1", "--pane", "w1:p1"],
-            &["drm", "--tab", "w1:t1", "--tab", "w1:t2"],
-            &["drm", "--boot-id", "b1", "--boot-id", "b2"],
-            &["drm", "--boot-id"],
-            &["drm", "other"],
-            &["drm", "--agent", "a"],
+            &["gpubox", "--tab"],
+            &["gpubox", "--tab", "w1:t1", "--pane", "w1:p1"],
+            &["gpubox", "--tab", "w1:t1", "--tab", "w1:t2"],
+            &["gpubox", "--boot-id", "b1", "--boot-id", "b2"],
+            &["gpubox", "--boot-id"],
+            &["gpubox", "other"],
+            &["gpubox", "--agent", "a"],
         ] {
             assert!(parse(args).is_err(), "{args:?}");
         }
